@@ -11,7 +11,7 @@ ENT.SightAngle = 180
 ENT.GibOnDeathFilter = false -- Gib from any damage type
 ENT.MovementType = VJ_MOVETYPE_STATIONARY
 ENT.CanTurnWhileStationary = false
-ENT.VJ_IsHugeMonster = true
+ENT.VJ_ID_Boss = true
 ---------------------------------------------------------------------------------------------------------------------------------------------
 PROTO_RANGE = 15000
 PROTO_BOOST_HEALTH = 3
@@ -27,16 +27,14 @@ ENT.BloodColor = VJ.BLOOD_COLOR_YELLOW
 ENT.BloodParticle = {"cpt_blood_flood"} -- Particle that the SNPC spawns when it's damaged
 
 ENT.CallForHelpDistance = PROTO_RANGE
-ENT.CallForBackUpOnDamageDistance = PROTO_RANGE
-ENT.CallForBackUpOnDamageLimit = 0
+-- VJ Base 3.2 has no CallForBackUpOnDamageDistance / CallForBackUpOnDamageLimit (the range is calculated by the base from the collision size, limit is 4)
 
-ENT.Immune_AcidPoisonRadiation = true
+ENT.Immune_Toxic = true
 ENT.Immune_Dissolve = true
-ENT.Immune_Physics = true
 ENT.Immune_Sonic = true
 ENT.AllowIgnition = false
 ENT.HasDeathAnimation = true
-ENT.HasGibOnDeath = false
+ENT.CanGibOnDeath = false
 ENT.AnimTbl_Death = {"death"}
 
 ENT.HasMeleeAttack = false -- Should the SNPC have a melee attack?
@@ -68,7 +66,18 @@ ENT.SoundTbl_Impact = {
 }
 ENT.IdleSoundLevel = 110
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomDeathAnimationCode(dmginfo,hitgroup)
+function ENT:OnDeath(dmginfo,hitgroup,status)
+	if status == "DeathAnim" then
+		self:DeathAnimEffects(dmginfo,hitgroup)
+	elseif status == "Finish" then
+		self:EmitSound("physics/flesh/flesh_bloody_break.wav",110,90)
+		for i = 1,self:GetBoneCount() -1 do
+			ParticleEffect("flood_mortar_explode",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
+		end
+	end
+end
+---------------------------------------------------------------------------------------------------------------------------------------------
+function ENT:DeathAnimEffects(dmginfo,hitgroup)
 	self:SetModelScale(0.1,5)
 	for i = 1,15 do
 		timer.Simple(0.15 *i,function()
@@ -82,7 +91,7 @@ function ENT:CustomDeathAnimationCode(dmginfo,hitgroup)
 	end
 	timer.Simple(2.45,function()
 		if IsValid(self) then
-			self:SetUpGibesOnDeath(dmginfo,hitgroup)
+			self:HandleGibOnDeath(dmginfo,hitgroup)
 		end
 	end)
 end
@@ -120,6 +129,7 @@ function ENT:Init()
 		["npc_vj_flood_mortar"] = GetConVarNumber("vj_flood_biocost_mortar") -- 1000
 	}
 	self:SetCollisionBounds(Vector(950,950,1000),Vector(-950,-950,0))
+	self:SetPhysicsDamageScale(0) -- Immune to physics damage
 	self.Enhanced = {}
 	self.NextSlitherT = CurTime()
 	self.NextEnhanceCheckT = CurTime() +5
@@ -250,9 +260,7 @@ function ENT:EnhanceFlood(v,enhance)
 	end
 	if enhance then
 		v.VJ_Old_CallForHelpDistance = v.CallForHelpDistance
-		v.VJ_Old_CallForBackUpOnDamageDistance = v.CallForBackUpOnDamageDistance
 		v.CallForHelpDistance = v.CallForHelpDistance *PROTO_BOOST_COM
-		v.CallForBackUpOnDamageDistance = v.CallForBackUpOnDamageDistance *PROTO_BOOST_COM
 
 		v.VJ_Old_MeleeAttackDamage = v.MeleeAttackDamage
 		v.MeleeAttackDamage = v.MeleeAttackDamage *PROTO_BOOST_DMG
@@ -266,7 +274,6 @@ function ENT:EnhanceFlood(v,enhance)
 		v.VJ_Flood_SpeedBoost = PROTO_BOOST_SPEED
 	else
 		v.CallForHelpDistance = v.VJ_Old_CallForHelpDistance
-		v.CallForBackUpOnDamageDistance = v.VJ_Old_CallForBackUpOnDamageDistance
 
 		v.MeleeAttackDamage = v.VJ_Old_MeleeAttackDamage
 		v.LeapAttackDamage = v.VJ_Old_LeapAttackDamage
@@ -296,14 +303,6 @@ function ENT:OnThink()
 		self.NextEnhanceCheckT = CurTime() +10
 	end
 	self:RegenerateHealth()
-end
----------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:OnDeath(dmginfo,hitgroup,status)
-	if status != "Finish" then return end
-	self:EmitSound("physics/flesh/flesh_bloody_break.wav",110,90)
-	for i = 1,self:GetBoneCount() -1 do
-		ParticleEffect("flood_mortar_explode",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
-	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
 function ENT:CustomOnRemove()
