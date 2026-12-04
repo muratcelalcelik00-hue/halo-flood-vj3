@@ -15,7 +15,7 @@ ENT.BloodColor = VJ.BLOOD_COLOR_YELLOW
 ENT.BloodParticle = {"cpt_blood_flood"} -- Particle that the SNPC spawns when it's damaged
 
 ENT.HasDeathCorpse = false
-ENT.WaitBeforeDeathTime = 30
+ENT.DeathDelayTime = 30
 
 ENT.HasMeleeAttack = false -- Should the SNPC have a melee attack?
 ENT.HasFootstepSounds = false -- Should the SNPC make a footstep sound when it's moving?
@@ -112,7 +112,8 @@ function ENT:OnThink()
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnPriorToKilled(dmginfo,hitgroup)
+function ENT:OnDeath(dmginfo,hitgroup,status)
+	if status != "Init" then return end
 	self:SetBodygroup(0,1)
 	self:SpawnFlood(math.random(7,15))
 	VJ.EmitSound(self,"vj_halo3flood/floodegg/floodball_expl" .. math.random(1,6) .. ".wav",85,100)
