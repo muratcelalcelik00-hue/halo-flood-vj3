@@ -13,15 +13,25 @@ ENT.DirectDamageType = DMG_SLASH -- Damage type
 ENT.Speed = 800
 ENT.Accuracy = 1
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnInitialize()
+function ENT:InitPhys() -- Same physics setup as the VJ Base 2.x default (keeps the model's mass, so the push force gives the same speed)
+	local phys = self:GetPhysicsObject()
+	if !IsValid(phys) then return end
+	phys:Wake()
+	phys:EnableGravity(false)
+	phys:EnableDrag(false)
+	phys:SetBuoyancyRatio(0)
+	return true
+end
+---------------------------------------------------------------------------------------------------------------------------------------------
+function ENT:Init()
 	self:SetMaterial("models/effects/vol_light001.mdl")
 	self:DrawShadow(false)
 	self:SetColor(Color(220,0,255,255))
 	
-	util.SpriteTrail(self,6,Color(220,0,255,255),true,25,10,0.5,1/(6+6)*5,"VJ_Base/sprites/vj_trial1.vmt")
+	util.SpriteTrail(self,6,Color(220,0,255,255),true,25,10,0.5,1/(6+6)*5,file.Exists("materials/VJ_Base/sprites/vj_trial1.vmt","GAME") and "VJ_Base/sprites/vj_trial1.vmt" or "vj_base/sprites/trail.vmt") -- vj_trial1.vmt is not in VJ Base 3.2
 	
 	local eyeglow2 = ents.Create("env_sprite")
-	eyeglow2:SetKeyValue("model","vj_base/sprites/vj_glow1.vmt")
+	eyeglow2:SetKeyValue("model",file.Exists("materials/vj_base/sprites/vj_glow1.vmt","GAME") and "vj_base/sprites/vj_glow1.vmt" or "vj_base/sprites/glow.vmt") -- vj_glow1.vmt is not in VJ Base 3.2
 	eyeglow2:SetKeyValue("scale","0.09")
 	eyeglow2:SetKeyValue("rendermode","5")
 	eyeglow2:SetKeyValue("rendercolor","220 0 255 255")
@@ -45,7 +55,7 @@ function ENT:CustomOnInitialize()
 	self:DeleteOnRemove(self.StartLight1)
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnThink()
+function ENT:OnThink()
 	local phys = self:GetPhysicsObject()
 	if (phys:IsValid()) then
 		phys:ApplyForceCenter(self:GetForward() *self.Speed)
@@ -62,7 +72,7 @@ function ENT:CustomOnThink()
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:DeathEffects(data,phys)
+function ENT:OnDestroy(data,phys)
 	local effectdata = EffectData()
 	effectdata:SetOrigin(data.HitPos)
 	util.Effect("AR2Impact", effectdata)

@@ -15,7 +15,7 @@ ENT.Model = {"models/spitball_small.mdl"} -- The models it should spawn with | P
 ENT.DoesDirectDamage = true -- Should it do a direct damage when it hits something?
 ENT.DirectDamage = 4 -- How much damage should it do when it hits something
 ENT.DirectDamageType = DMG_SLASH -- Damage type
-ENT.DecalTbl_DeathDecals = {"BeerSplash"}
+ENT.CollisionDecal = {"BeerSplash"}
 ENT.SoundTbl_Idle = {}
 ENT.SoundTbl_OnCollide = {
 	"vj_halo3flood/ranged/ranged_spike_hit1.wav",
@@ -28,23 +28,26 @@ ENT.SoundTbl_OnCollide = {
 	"vj_halo3flood/ranged/ranged_spike_hit8.wav",
 }
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomPhysicsObjectOnInitialize(phys)
+function ENT:InitPhys()
+	local phys = self:GetPhysicsObject()
+	if !IsValid(phys) then return end
 	-- self:SetMaterial("models/cpthazama/halo3/flood_stalker/flood_stalker")
 	phys:Wake()
 	phys:EnableGravity(false)
 	phys:EnableDrag(true)
 	phys:SetBuoyancyRatio(0)
 	self:SetNoDraw(true)
+	return true -- Don't run the base physics setup
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:DeathEffects(data,phys)
+function ENT:OnDestroy(data,phys)
 	ParticleEffect("cpt_blood_flood",self:GetPos(),Angle(math.random(0,360),math.random(0,360),math.random(0,360)),nil)
 	ParticleEffect("cpt_blood_flood",self:GetPos(),Angle(math.random(0,360),math.random(0,360),math.random(0,360)),nil)
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnInitialize()
+function ENT:Init()
 	timer.Simple(3,function() if IsValid(self) then self:Remove() end end)
-	util.SpriteTrail(self,0, Color(230,255,127,100), false, 45, 45, 0.6, 1/(10+1)*0.5, "VJ_Base/sprites/vj_trial1.vmt")
+	util.SpriteTrail(self,0, Color(230,255,127,100), false, 45, 45, 0.6, 1/(10+1)*0.5, file.Exists("materials/VJ_Base/sprites/vj_trial1.vmt","GAME") and "VJ_Base/sprites/vj_trial1.vmt" or "vj_base/sprites/trail.vmt") -- vj_trial1.vmt is not in VJ Base 3.2
 end
 /*-----------------------------------------------
 	*** Copyright (c) 2012-2015 by DrVrej, All rights reserved. ***

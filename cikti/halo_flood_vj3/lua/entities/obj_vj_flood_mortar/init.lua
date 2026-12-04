@@ -16,28 +16,30 @@ ENT.RadiusDamageRadius = 150 -- How far the damage go? The farther away it's fro
 ENT.RadiusDamage = 75 -- How much damage should it deal? Remember this is a radius damage, therefore it will do less damage the farther away the entity is from its enemy
 ENT.RadiusDamageUseRealisticRadius = true -- Should the damage decrease the farther away the enemy is from the position that the projectile hit?
 ENT.RadiusDamageType = DMG_POISON -- Damage type
-ENT.DecalTbl_DeathDecals = {"BeerSplash"}
+ENT.CollisionDecal = {"BeerSplash"}
 ENT.SoundTbl_Idle = {"vj_acid/acid_idle1.wav"}
 ENT.SoundTbl_OnCollide = {"vj_gib/gibbing1.wav","vj_gib/gibbing2.wav","vj_gib/gibbing3.wav"}
 
 ENT.IdleSoundLevel = 75
-ENT.IdleSoundPitch1 = 50
-ENT.IdleSoundPitch2 = 60
+ENT.IdleSoundPitch = VJ.SET(50,60)
 
 ENT.Speed = 1750
 ENT.IsHalo3Infection = true
 ENT.IsHalo3Projectile = true
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomPhysicsObjectOnInitialize(phys)
+function ENT:InitPhys()
+	local phys = self:GetPhysicsObject()
+	if !IsValid(phys) then return end
 	phys:Wake()
 	phys:SetMass(1)
 	phys:SetBuoyancyRatio(0)
 	phys:EnableDrag(false)
 	phys:EnableGravity(false)
 	self:SetNoDraw(true)
+	return true -- Don't run the base physics setup
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnInitialize()
+function ENT:Init()
 	ParticleEffectAttach("flood_mortar",PATTACH_ABSORIGIN_FOLLOW,self,0)
 	ParticleEffectAttach("cpt_flood_sporeparticles",PATTACH_ABSORIGIN_FOLLOW,self,0)
 	self.Activated = true
@@ -49,7 +51,7 @@ function ENT:CustomOnInitialize()
 	-- end)
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnThink()
+function ENT:OnThink()
 	local phys = self:GetPhysicsObject()
 	if (phys:IsValid()) then
 		phys:ApplyForceCenter(self:GetForward() *self.Speed)
@@ -65,7 +67,8 @@ function ENT:CustomOnThink()
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomOnDoDamage(data,phys,hitents)
+function ENT:OnDealDamage(data,phys,hitents)
+	if !hitents then return end -- VJ Base 3.2 gives false when nothing was hit
 	for _,v in pairs(hitents) do
 		if IsValid(v) then
 			if v:IsNPC() or v:IsPlayer() then
@@ -82,7 +85,7 @@ function ENT:CustomOnDoDamage(data,phys,hitents)
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:DeathEffects(data,phys)
+function ENT:OnDestroy(data,phys)
 	ParticleEffect("flood_mortar_explode",data.HitPos,Angle(0,0,0),nil)
 end
 /*-----------------------------------------------

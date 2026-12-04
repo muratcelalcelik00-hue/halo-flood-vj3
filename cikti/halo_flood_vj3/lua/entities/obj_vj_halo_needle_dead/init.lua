@@ -10,10 +10,10 @@ function ENT:Initialize()
 	-- self:SetMaterial("models/effects/vol_light001.mdl")
 	self:DrawShadow(false)
 	self:SetColor(Color(220,0,255,255))
-	util.SpriteTrail(self,6,Color(220,0,255,255),true,2,2,0.1,1/(6+6)*0.8,"VJ_Base/sprites/vj_trial1.vmt")
+	util.SpriteTrail(self,6,Color(220,0,255,255),true,2,2,0.1,1/(6+6)*0.8,file.Exists("materials/VJ_Base/sprites/vj_trial1.vmt","GAME") and "VJ_Base/sprites/vj_trial1.vmt" or "vj_base/sprites/trail.vmt") -- vj_trial1.vmt is not in VJ Base 3.2
 	
 	local eyeglow2 = ents.Create("env_sprite")
-	eyeglow2:SetKeyValue("model","vj_base/sprites/vj_glow1.vmt")
+	eyeglow2:SetKeyValue("model",file.Exists("materials/vj_base/sprites/vj_glow1.vmt","GAME") and "vj_base/sprites/vj_glow1.vmt" or "vj_base/sprites/glow.vmt") -- vj_glow1.vmt is not in VJ Base 3.2
 	eyeglow2:SetKeyValue("scale","0.12")
 	eyeglow2:SetKeyValue("rendermode","5")
 	eyeglow2:SetKeyValue("rendercolor","220 0 255 255")
