@@ -97,7 +97,7 @@ if VJExists == true then
 
 	if SERVER then
 		hook.Add("OnNPCKilled","VJ_Halo3_BioMass",function(victim,inflictor,attacker)
-			if VJ_HasValue(attacker.VJ_NPC_Class,"CLASS_FLOOD") then
+			if VJ.HasValue(attacker.VJ_NPC_Class,"CLASS_FLOOD") then
 				if victim != attacker then
 					VJ_AddBioMass()
 				end
@@ -105,7 +105,7 @@ if VJExists == true then
 		end)
 
 		hook.Add("PlayerDeath","VJ_Halo3_BioMass_Player",function(victim,inflictor,attacker)
-			if VJ_HasValue(attacker.VJ_NPC_Class,"CLASS_FLOOD") then
+			if VJ.HasValue(attacker.VJ_NPC_Class,"CLASS_FLOOD") then
 				if victim != attacker then
 					VJ_AddBioMass()
 				end
@@ -131,7 +131,7 @@ if VJExists == true then
 				ent.tbl_EnhanceFX = ent.tbl_EnhanceFX or {}
 				for i = 1,3 do
 					local tendrilGlow = ents.Create("env_sprite")
-					tendrilGlow:SetKeyValue("model","vj_base/sprites/vj_glow1.vmt")
+					tendrilGlow:SetKeyValue("model",file.Exists("materials/vj_base/sprites/vj_glow1.vmt","GAME") and "vj_base/sprites/vj_glow1.vmt" or "vj_base/sprites/glow.vmt") -- vj_glow1.vmt is not in VJ Base 3.2
 					tendrilGlow:SetKeyValue("scale","0.135")
 					tendrilGlow:SetKeyValue("rendermode","5")
 					tendrilGlow:SetKeyValue("rendercolor","255 89.25 76.5")
@@ -187,14 +187,14 @@ if VJExists == true then
 			flood.CanSpawnWithWeapon = false
 			flood:CreateMuffins()
 			flood:DoChangeMovementType(VJ_MOVETYPE_STATIONARY)
-			flood.DisableFindEnemy = true
-			flood.DisableSelectSchedule = true
+			flood.EnemyDetection = false
+			flood:SetState(VJ_STATE_ONLY_ANIMATION_NOATTACK) -- Only animations until it has fully risen
 			local cvar = tobool(GetConVarNumber("vj_halo_keepmodel"))
 			if form == "Soldier" && cvar && foundBone then
 				flood:VJ_CreateBoneMerge(flood,oldModel,oldSkin,bg)
 				shouldKeepSkin = false
 			end
-			sound.Play(VJ_PICKRANDOMTABLE(flood.SoundTbl_Assimilation),flood:GetPos(),90,100 *GetConVarNumber("host_timescale"))
+			sound.Play(VJ.PICK(flood.SoundTbl_Assimilation),flood:GetPos(),90,100 *GetConVarNumber("host_timescale"))
 			for i = 0, corpse:GetBoneCount() -1 do
 				ParticleEffect("cpt_blood_flood",corpse:GetBonePosition(i),Angle(0,0,0),nil)
 			end
@@ -214,7 +214,7 @@ if VJExists == true then
 								-- for i = 1, flood:GetBoneCount() -1 do
 									-- if math.random(1,7) == 1 then
 										-- ParticleEffect("cpt_blood_flood",flood:GetBonePosition(i),Angle(0,0,0),nil)
-										-- sound.Play(VJ_PICKRANDOMTABLE({"vj_gib/gibbing1.wav","vj_gib/gibbing2.wav","vj_gib/gibbing3.wav"}),flood:GetPos(),50,100 *GetConVarNumber("host_timescale"))
+										-- sound.Play(VJ.PICK({"vj_gib/gibbing1.wav","vj_gib/gibbing2.wav","vj_gib/gibbing3.wav"}),flood:GetPos(),50,100 *GetConVarNumber("host_timescale"))
 									-- end
 								-- end
 							-- end
@@ -222,17 +222,17 @@ if VJExists == true then
 					-- end
 					local animTime = flood:SequenceDuration(flood:SelectWeightedSequence(ACT_ROLL_RIGHT))
 					local animTimeB = flood:SequenceDuration(flood:SelectWeightedSequence(ACT_ROLL_LEFT))
-					flood:VJ_ACT_PLAYACTIVITY(ACT_ROLL_RIGHT,true,animTime,false)
+					flood:PlayAnim(ACT_ROLL_RIGHT,true,animTime,false)
 					timer.Simple(animTime,function()
 						if IsValid(flood) then
-							flood:VJ_ACT_PLAYACTIVITY(ACT_ROLL_LEFT,true,animTimeB,false)
+							flood:PlayAnim(ACT_ROLL_LEFT,true,animTimeB,false)
 						end
 					end)
 					timer.Simple(animTime +animTimeB,function()
 						if IsValid(flood) then
 							flood:DoChangeMovementType(VJ_MOVETYPE_GROUND)
-							flood.DisableFindEnemy = false
-							flood.DisableSelectSchedule = false
+							flood.EnemyDetection = true
+							flood:SetState()
 							-- flood:StopParticles()
 						end
 					end)
@@ -271,14 +271,10 @@ if VJExists == true then
 					class = victim.InfectionClass
 				end
 				if victim.IsVJBaseSNPC == true then
-					victim.HasDeathRagdoll = false
+					victim.HasDeathCorpse = false
 				end
 				if victim.SoundTbl_FootStep && #victim.SoundTbl_FootStep > 0 then
 					sndTbl = victim.SoundTbl_FootStep
-				else
-					if victim.DefaultSoundTbl_FootStep then
-						sndTbl = victim.DefaultSoundTbl_FootStep
-					end
 				end
 				local oldModel = victim:GetModel()
 				local oldSkin = victim:GetSkin()
@@ -306,7 +302,8 @@ if VJExists == true then
 					-- ParticleEffectAttach("cpt_blood_flood_loop",PATTACH_POINT_FOLLOW,struggle,struggle:LookupAttachment("origin"))
 				end
 				if victim.MorphAnimation then
-					time = victim:DecideAnimationLength(victim.AnimTbl_Death[1],false)
+					local deathAnim = istable(victim.AnimTbl_Death) and victim.AnimTbl_Death[1] or victim.AnimTbl_Death
+					time = VJ.AnimDuration(victim,deathAnim) /victim:GetPlaybackRate()
 					if switchEnt == inflictor then
 						switchEnt = victim
 						SafeRemoveEntity(inflictor)
@@ -344,21 +341,21 @@ if VJExists == true then
 						end
 						flood:CreateMuffins()
 						flood:DoChangeMovementType(VJ_MOVETYPE_STATIONARY)
-						flood.DisableFindEnemy = true
-						flood.DisableSelectSchedule = true
+						flood.EnemyDetection = false
+						flood:SetState(VJ_STATE_ONLY_ANIMATION_NOATTACK) -- Only animations until it has fully risen
 						local animTime = flood:SequenceDuration(flood:SelectWeightedSequence(ACT_GET_UP_STAND))
 						-- timer.Simple(0.02,function()
 							-- if IsValid(flood) then
-								flood:VJ_ACT_PLAYACTIVITY(ACT_GET_UP_STAND,true,animTime,false)
-								VJ_EmitSound(flood,"vj_halo3flood/combatform/reanimation_ground_human.wav",80,100)
+								flood:PlayAnim(ACT_GET_UP_STAND,true,animTime,false)
+								VJ.EmitSound(flood,"vj_halo3flood/combatform/reanimation_ground_human.wav",80,100)
 							-- end
 						-- end)
 						timer.Simple(animTime,function()
 							if IsValid(flood) then
 								-- flood:StopParticles()
 								flood:DoChangeMovementType(VJ_MOVETYPE_GROUND)
-								flood.DisableFindEnemy = false
-								flood.DisableSelectSchedule = false
+								flood.EnemyDetection = true
+								flood:SetState()
 							end
 						end)
 					end
@@ -413,21 +410,21 @@ if VJExists == true then
 						end
 						flood:CreateMuffins()
 						flood:DoChangeMovementType(VJ_MOVETYPE_STATIONARY)
-						flood.DisableFindEnemy = true
-						flood.DisableSelectSchedule = true
+						flood.EnemyDetection = false
+						flood:SetState(VJ_STATE_ONLY_ANIMATION_NOATTACK) -- Only animations until it has fully risen
 						local animTime = flood:SequenceDuration(flood:SelectWeightedSequence(ACT_GET_UP_STAND))
 						timer.Simple(0.02,function()
 							if IsValid(flood) then
-								flood:VJ_ACT_PLAYACTIVITY(ACT_GET_UP_STAND,true,animTime,false)
-								VJ_EmitSound(flood,"vj_halo3flood/combatform/reanimation_ground_human.wav",80,100)
+								flood:PlayAnim(ACT_GET_UP_STAND,true,animTime,false)
+								VJ.EmitSound(flood,"vj_halo3flood/combatform/reanimation_ground_human.wav",80,100)
 							end
 						end)
 						timer.Simple(animTime,function()
 							if IsValid(flood) then
 								-- flood:StopParticles()
 								flood:DoChangeMovementType(VJ_MOVETYPE_GROUND)
-								flood.DisableFindEnemy = false
-								flood.DisableSelectSchedule = false
+								flood.EnemyDetection = true
+								flood:SetState()
 							end
 						end)
 					end
@@ -555,7 +552,7 @@ if VJExists == true then
 	end
 	
 	function NPC:PlayVJFloodAnimation(act,face)
-		self:VJ_ACT_PLAYACTIVITY(act,true,false,face,0)
+		self:PlayAnim(act,true,false,face,0)
 	end
 
 	function NPC:GravemindSpeak()
@@ -573,7 +570,7 @@ if VJExists == true then
 				"vj_halo3flood/gravemind/050mg_030_grv.wav",
 				"vj_halo3flood/gravemind/050mg_040_grv.wav"
 			}
-			VJ_EmitSound(self.VJ_TheController,lines,0.1,100)
+			VJ.EmitSound(self.VJ_TheController,lines,0.1,100)
 			self.VJ_Halo_Gravemind = CurTime() +math.Rand(90,150)
 		end
 	end
@@ -689,8 +686,7 @@ if VJExists == true then
 		if !self.VJ_IsBeingControlled then return end
 		local ply = ply or self.VJ_TheController
 		self.VJ_TheControllerEntity:StopControlling()
-		local SpawnControllerObject = ents.Create("obj_vj_npccontroller")
-		SpawnControllerObject.TheController = ply
+		local SpawnControllerObject = ents.Create("obj_vj_controller")
 		SpawnControllerObject.VJCE_Player = ply
 		SpawnControllerObject:SetControlledNPC(newent)
 		SpawnControllerObject:Spawn()
@@ -698,8 +694,7 @@ if VJExists == true then
 	end
 	
 	function NPC:VJ_PlayerInfection(newent,ply)
-		local SpawnControllerObject = ents.Create("obj_vj_npccontroller")
-		SpawnControllerObject.TheController = ply
+		local SpawnControllerObject = ents.Create("obj_vj_controller")
 		SpawnControllerObject.VJCE_Player = ply
 		SpawnControllerObject:SetControlledNPC(newent)
 		SpawnControllerObject:Spawn()
@@ -864,7 +859,7 @@ if VJExists == true then
 	end
 -- !!!!!! DON'T TOUCH ANYTHING BELOW THIS !!!!!! -------------------------------------------------------------------------------------------------------------------------
 	AddCSLuaFile(AutorunFile)
-	VJ.AddAddonProperty(AddonName,AddonType)
+	VJ.AddPlugin(AddonName,AddonType)
 else
 	if (CLIENT) then
 		chat.AddText(Color(0,200,200),PublicAddonName,
