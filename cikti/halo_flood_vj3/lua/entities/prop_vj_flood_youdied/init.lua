@@ -13,14 +13,14 @@ function ENT:Initialize()
 	self:SetModel("models/cpthazama/halo3/valve_morph.mdl")
 	self:SetSolid(SOLID_OBB)
 	local anim = "infection" .. math.random(1,2)
-	local time = self:SequenceDuration(anim)
+	local time = self:SequenceDuration(self:LookupSequence(anim))
 	self:ResetSequence(anim)
 	self:SetPlaybackRate(1)
 	self.RemoveTime = time
 	if anim == "infection2" then
 		timer.Simple(3.7,function()
 			if IsValid(self) then
-				VJ_EmitSound(self,"vj_gib/bones_snapping" .. math.random(1,3) .. ".wav",78,100)
+				VJ.EmitSound(self,"vj_gib/bones_snapping" .. math.random(1,3) .. ".wav",78,100)
 			end
 		end)
 	end
@@ -32,7 +32,7 @@ function ENT:Initialize()
 					if self:GetBonePosition(i) == self:GetPos() then return end
 					if math.random(1,4) == 1 then
 						ParticleEffect("cpt_blood_flood",self:GetBonePosition(i),Angle(0,0,0),nil)
-						sound.Play(VJ_PICKRANDOMTABLE({"vj_gib/gibbing1.wav","vj_gib/gibbing2.wav","vj_gib/gibbing3.wav"}),self:GetBonePosition(i),50,100 *GetConVarNumber("host_timescale"))
+						sound.Play(VJ.PICK({"vj_gib/gibbing1.wav","vj_gib/gibbing2.wav","vj_gib/gibbing3.wav"}),self:GetBonePosition(i),50,100 *GetConVarNumber("host_timescale"))
 					end
 				end
 			end
@@ -60,7 +60,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------------------------------
 function ENT:AcceptInput(event)
 	if event == "neck_snap" then
-		VJ_EmitSound(self,"vj_gib/bones_snapping" .. math.random(1,3) .. ".wav",78,100)
+		VJ.EmitSound(self,"vj_gib/bones_snapping" .. math.random(1,3) .. ".wav",78,100)
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------

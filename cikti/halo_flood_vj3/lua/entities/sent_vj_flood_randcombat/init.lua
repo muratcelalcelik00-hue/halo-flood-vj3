@@ -18,11 +18,11 @@ local ent_tbl = {
 	"npc_vj_flood_combat_brute",
 }
 ENT.EntitiesToSpawn = {
-	{EntityName = "NPC1",SpawnPosition = {vForward=0,vRight=0,vUp=0},Entities = ent_tbl},
-	{EntityName = "NPC2",SpawnPosition = {vForward=0,vRight=75,vUp=0},Entities = ent_tbl},
-	{EntityName = "NPC3",SpawnPosition = {vForward=0,vRight=-75,vUp=0},Entities = ent_tbl},
-	{EntityName = "NPC4",SpawnPosition = {vForward=75,vRight=0,vUp=0},Entities = ent_tbl},
-	{EntityName = "NPC5",SpawnPosition = {vForward=-75,vRight=0,vUp=0},Entities = ent_tbl},
+	{SpawnPosition = Vector(0,0,0),Entities = ent_tbl},
+	{SpawnPosition = Vector(0,75,0),Entities = ent_tbl},
+	{SpawnPosition = Vector(0,-75,0),Entities = ent_tbl},
+	{SpawnPosition = Vector(75,0,0),Entities = ent_tbl},
+	{SpawnPosition = Vector(-75,0,0),Entities = ent_tbl},
 }
 /*-----------------------------------------------
 	*** Copyright (c) 2012-2016 by Cpt. Hazama, All rights reserved. ***

@@ -35,7 +35,7 @@ end
 
 function ENT:MoveInGroup(v)
 	v:SetLastPosition(self:GetPos() +v.SquadPosition)
-	v:VJ_TASK_GOTO_LASTPOS("TASK_RUN_PATH")
+	v:SCHEDULE_GOTO_POSITION("TASK_RUN_PATH")
 	v.DisableChasingEnemy = true
 end
 

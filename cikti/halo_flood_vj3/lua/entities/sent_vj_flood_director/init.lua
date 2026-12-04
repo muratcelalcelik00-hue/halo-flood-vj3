@@ -47,7 +47,9 @@ ENT.MobSpawnRate = 0.19 -- The difference in time between each spawned NPC
 
 function ENT:Initialize()
 	if table.Count(VJ_FLOOD_NODEPOS) <= 0 then
-		error("No nodegraph detected! Play on a noded map to use the director. Nodes made using the nodegraph editor are undetectable as they're not actually nodes")
+		-- Was error() before, which stopped this function before self:Remove() and left a broken entity behind
+		PrintMessage(HUD_PRINTTALK,"No nodegraph detected! Play on a noded map to use the director. Nodes made using the nodegraph editor are undetectable as they're not actually nodes")
+		self.NoNodes = true
 		self:Remove()
 		return
 	end
@@ -93,6 +95,7 @@ end
 
 function ENT:OnRemove()
 	self:DoMusic(true)
+	if self.NoNodes then return end
 	for index,object in ipairs(self.tbl_SpawnedNPCs) do
 		if IsValid(object) then
 			object:Remove()
@@ -101,6 +104,7 @@ function ENT:OnRemove()
 end
 
 function ENT:Think()
+	if self.NoNodes then return end
 	self.IsActivated = tobool(GetConVarNumber("vj_flood_director_enabled"))
 	if self.IsActivated then
 		self:ManageVars()
@@ -182,7 +186,7 @@ function ENT:ManageAI()
 	-- Spawns AI
 	if CurTime() > self.NextInfectedSpawnTime then
 		if #self.tbl_SpawnedNPCs >= self.CI_MaxInfected -self.CI_MaxMobSpawn then return end -- Makes sure that we can at least spawn a mob when it's time
-		self:SpawnInfected(VJ_PICKRANDOMTABLE(self.SpawnableNPCs),self:FindClearArea(false))
+		self:SpawnInfected(VJ.PICK(self.SpawnableNPCs),self:FindClearArea(false))
 		self.NextInfectedSpawnTime = CurTime() +math.Rand(GetConVarNumber("vj_flood_director_delaymin"),GetConVarNumber("vj_flood_director_delaymax"))
 	end
 
@@ -191,7 +195,7 @@ function ENT:ManageAI()
 		for i = 1,self.CI_MaxMobSpawn do
 			timer.Simple(self.MobSpawnRate *i,function() -- Help with lag when spawning
 				if IsValid(self) then
-					self:SpawnInfected(VJ_PICKRANDOMTABLE(self.SpawnableNPCs),self:FindClearArea(true),true)
+					self:SpawnInfected(VJ.PICK(self.SpawnableNPCs),self:FindClearArea(true),true)
 				end
 			end)
 		end
@@ -271,7 +275,7 @@ function ENT:PickRandomSurvivor()
 	for _,v in ipairs(player.GetAll()) do
 		table.insert(tbl,v)
 	end
-	return VJ_PICKRANDOMTABLE(tbl)
+	return VJ.PICK(tbl)
 end
 
 function ENT:FindSurvivors(vec)
@@ -298,8 +302,8 @@ function ENT:SpawnInfected(ent,pos,isMob)
 	infected:Activate()
 	table.insert(self.tbl_SpawnedNPCs,infected)
 	if isMob then
-		infected.FindEnemy_UseSphere = true
-		infected.FindEnemy_CanSeeThroughWalls = true
+		infected.SightAngle = 360 -- Applied by the base 0.1 seconds after spawn
+		infected.EnemyXRayDetection = true
 		infected:DrawShadow(false)
 		timer.Simple(0.02,function()
 			if IsValid(infected) then

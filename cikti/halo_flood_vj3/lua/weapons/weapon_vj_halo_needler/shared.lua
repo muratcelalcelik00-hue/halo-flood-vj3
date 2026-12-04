@@ -16,7 +16,6 @@ end
 	-- Main Settings ---------------------------------------------------------------------------------------------------------------------------------------------
 SWEP.MadeForNPCsOnly 			= true -- Is tihs weapon meant to be for NPCs only?
 SWEP.WorldModel					= "models/cpthazama/halo3fl/needler.mdl"
-SWEP.AnimationType 				= "Pistol"
 SWEP.HoldType 					= "pistol"
 	-- NPC Settings ---------------------------------------------------------------------------------------------------------------------------------------------
 SWEP.NPC_NextPrimaryFire 		= 0.5 -- Next time it can use primary fire
@@ -30,7 +29,6 @@ SWEP.Spawnable					= false
 SWEP.AdminSpawnable				= false
 	-- Primary Fire ---------------------------------------------------------------------------------------------------------------------------------------------
 SWEP.Primary.Damage				= 5 -- Damage
-SWEP.Secondary.PlayerDamage		= 2 -- Put 1 to make it the same as above
 SWEP.Primary.Force				= 5 -- Force applied on the object the bullet hits
 SWEP.Primary.NumberOfShots		= 1 -- How many shots per attack?
 SWEP.Primary.ClipSize			= 42 -- Max amount of bullets per clip
@@ -53,14 +51,12 @@ SWEP.WorldModel_CustomPositionOrigin = Vector(-8.5,-1.2,-6)
 	-- Reload Settings ---------------------------------------------------------------------------------------------------------------------------------------------
 SWEP.Reload_TimeUntilAmmoIsSet	= 1.6 -- Time until ammo is set to the weapon
 -- SWEP.AnimTbl_Reload				= {ACT_VM_PRIMARYATTACK}
-SWEP.Reload_TimeUntilFinished	= 1.7 -- How much time until the player can play idle animation, shoot, etc.
 	-- Idle Settings ---------------------------------------------------------------------------------------------------------------------------------------------
 SWEP.HasIdleAnimation			= true -- Does it have a idle animation?
 SWEP.AnimTbl_Idle				= {ACT_VM_IDLE}
-SWEP.NextIdle_Deploy			= 0.5 -- How much time until it plays the idle animation after the weapon gets deployed
-SWEP.NextIdle_PrimaryAttack		= 0.02 -- How much time until it plays the idle animation after attacking(Primary)
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function SWEP:CustomOnPrimaryAttack_BeforeShoot()
+function SWEP:OnPrimaryAttack(status,statusData)
+if status != "Init" then return end
 if (CLIENT) then return end
 	local SpawnBlaserRod = ents.Create("obj_vj_halo_needle")
 	local pos = self:GetAttachment(self:LookupAttachment("muzzle")).Pos
