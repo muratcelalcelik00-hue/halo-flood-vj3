@@ -105,7 +105,7 @@ function ENT:OnInput(key,activator,caller,data)
 		end
 	end
 	if key == "event_emit step" then
-		VJ.EmitSound(self,self.SoundTbl_FootStep,self.FootstepSoundLevel,self:GetSoundPitch(self.FootstepSoundPitch))
+		VJ.EmitSound(self,self.SoundTbl_FootStep,self.FootstepSoundLevel,self:GetSoundPitch(false))
 	end
 	if key == "event_mattack" then
 		self.HasMeleeAttackKnockBack = false
@@ -134,7 +134,6 @@ function ENT:Init()
 
 	self.CanChaseWeapon = false
 	self.ChaseWeapon = NULL
-	self.DidWeaponAttackAimParameter = false
 	self.NextCanWalkT = CurTime() +math.Rand(5,8)
 	self.ResetWalkT = CurTime()
 	self.tbl_Muffins = {}

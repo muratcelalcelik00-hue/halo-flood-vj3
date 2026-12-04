@@ -229,7 +229,7 @@ function ENT:OnInput(key,activator,caller,data)
 		self:CarrierExplode()
 	end
 	if key == "event_emit step" then
-		VJ.EmitSound(self,self.SoundTbl_FootStep,self.FootstepSoundLevel,self:GetSoundPitch(self.FootstepSoundPitch))
+		VJ.EmitSound(self,self.SoundTbl_FootStep,self.FootstepSoundLevel,self:GetSoundPitch(false))
 	end
 end
 /*-----------------------------------------------

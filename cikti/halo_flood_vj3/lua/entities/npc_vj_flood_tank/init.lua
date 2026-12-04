@@ -292,7 +292,7 @@ function ENT:OnInput(key,activator,caller,data)
 	end
 	if key == "event_emit step" then
 		util.ScreenShake(self:GetPos(),10,100,0.5,400)
-		VJ.EmitSound(self,self.SoundTbl_FootStep,95,self:GetSoundPitch(self.FootstepSoundPitch))
+		VJ.EmitSound(self,self.SoundTbl_FootStep,95,self:GetSoundPitch(false))
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------

@@ -150,7 +150,7 @@ function ENT:OnInput(key,activator,caller,data)
 		VJ.EmitSound(self,self.SoundTbl_Thud,85,100)
 	end
 	if key == "event_emit step" then
-		VJ.EmitSound(self,self.SoundTbl_FootStep,95,self:GetSoundPitch(self.FootstepSoundPitch))
+		VJ.EmitSound(self,self.SoundTbl_FootStep,95,self:GetSoundPitch(false))
 	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
