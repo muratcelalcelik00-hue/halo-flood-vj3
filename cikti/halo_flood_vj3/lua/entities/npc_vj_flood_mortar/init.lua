@@ -9,32 +9,28 @@ ENT.Model = "models/cpthazama/halowars/flood_mortar.mdl" -- Leave empty if using
 ENT.StartHealth = 1500
 ENT.SightAngle = 180
 ENT.GibOnDeathFilter = false -- Gib from any damage type
-ENT.HasGibOnDeath = false
+ENT.CanGibOnDeath = false
 ENT.MovementType = VJ_MOVETYPE_STATIONARY
 ENT.CanTurnWhileStationary = false
-ENT.VJ_IsHugeMonster = true
+ENT.VJ_ID_Boss = true
 ---------------------------------------------------------------------------------------------------------------------------------------------
 ENT.VJ_NPC_Class = {"CLASS_FLOOD","CLASS_PARASITE"}
 ENT.BloodColor = VJ.BLOOD_COLOR_YELLOW
 ENT.BloodParticle = {"cpt_blood_flood"} -- Particle that the SNPC spawns when it's damaged
 
-ENT.Immune_AcidPoisonRadiation = true
+ENT.Immune_Toxic = true
 ENT.Immune_Dissolve = true
-ENT.Immune_Physics = true
 ENT.Immune_Sonic = true
 ENT.AllowIgnition = false
 ENT.HasDeathAnimation = true
 ENT.AnimTbl_Death = {"death"}
 
 ENT.HasRangeAttack = true -- Should the SNPC have a range attack?
-ENT.RangeAttackEntityToSpawn = "obj_vj_flood_mortar" -- The entity that is spawned when range attacking
+ENT.RangeAttackProjectiles = "obj_vj_flood_mortar" -- The entity that is spawned when range attacking
 ENT.AnimTbl_RangeAttack = {ACT_RANGE_ATTACK1} -- Range Attack Animations
-ENT.RangeDistance = 7500 -- This is how far away it can shoot
-ENT.RangeToMeleeDistance = 0 -- How close does it have to be until it uses melee?
+ENT.RangeAttackMaxDistance = 7500 -- This is how far away it can shoot
+ENT.RangeAttackMinDistance = 0 -- How close does it have to be until it uses melee?
 ENT.TimeUntilRangeAttackProjectileRelease = false -- How much time until the projectile code is ran?
-ENT.NextRangeAttackTime_DoRand = false -- False = Don't use random time | Number = Picks a random number between the regular timer and this timer
-ENT.RangeUseAttachmentForPos = true -- Should the projectile spawn on a attachment?
-ENT.RangeUseAttachmentForPosID = "spores"
 ENT.RangeAttackAngleRadius = 180
 
 ENT.HasMeleeAttack = false -- Should the SNPC have a melee attack?
@@ -56,24 +52,38 @@ ENT.SoundTbl_Impact = {
 	"vj_halo3flood/damage03.mp3",
 }
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:RangeAttackCode_GetShootPos(TheProjectile)
-	TheProjectile.ParentsEnemy = self:GetEnemy()
-	return self:CalculateProjectile("Curve",self:GetPos(), self:GetEnemy():GetPos(),1000)
+function ENT:RangeAttackProjPos(projectile) -- Projectile spawns on the "spores" attachment
+	return self:GetAttachment(self:LookupAttachment("spores")).Pos
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:CustomDeathAnimationCode(dmginfo,hitgroup)
-	timer.Simple(0.3,function()
-		if IsValid(self) then
-			self:SetModelScale(0.1,2)
-			for i = 1,self:GetBoneCount() -1 do
-				ParticleEffect("flood_hive_explode",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
+function ENT:RangeAttackProjVel(projectile)
+	projectile.ParentsEnemy = self:GetEnemy()
+	-- "CurveOld" is the VJ Base 2.x "Curve" algorithm
+	return VJ.CalculateTrajectory(self,self:GetEnemy(),"CurveOld",self:GetPos(),self:GetEnemy():GetPos(),1000)
+end
+---------------------------------------------------------------------------------------------------------------------------------------------
+function ENT:OnDeath(dmginfo,hitgroup,status)
+	if status == "DeathAnim" then
+		timer.Simple(0.3,function()
+			if IsValid(self) then
+				self:SetModelScale(0.1,2)
+				for i = 1,self:GetBoneCount() -1 do
+					ParticleEffect("flood_hive_explode",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
+				end
 			end
+		end)
+	elseif status == "Finish" then
+		self:EmitSound("physics/flesh/flesh_bloody_break.wav",82,90)
+		for i = 1,self:GetBoneCount() -1 do
+			ParticleEffect("f_hdyn_chest",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
+			ParticleEffect("cpt_blood_flood",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
 		end
-	end)
+	end
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
 function ENT:Init()
 	self:SetCollisionBounds(Vector(195,195,435),Vector(-195,-195,0))
+	self:SetPhysicsDamageScale(0) -- Immune to physics damage
 	self.NextSlitherT = CurTime()
 end
 ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -100,15 +110,6 @@ function ENT:OnThink()
 		self.NextSlitherT = CurTime() +1
 	end
 	self:RegenerateHealth()
-end
----------------------------------------------------------------------------------------------------------------------------------------------
-function ENT:OnDeath(dmginfo,hitgroup,status)
-	if status != "Finish" then return end
-	self:EmitSound("physics/flesh/flesh_bloody_break.wav",82,90)
-	for i = 1,self:GetBoneCount() -1 do
-		ParticleEffect("f_hdyn_chest",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
-		ParticleEffect("cpt_blood_flood",self:GetBonePosition(i),Angle(math.Rand(0,360),math.Rand(0,360),math.Rand(0,360)),nil)
-	end
 end
 /*-----------------------------------------------
 	*** Copyright (c) 2012-2017 by Cpt. Hazama, All rights reserved. ***
